@@ -3,6 +3,7 @@ package com.lvrgames.rainbowtubes;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,7 +18,7 @@ import android.window.OnBackInvokedDispatcher;
 
 /** Affiche le jeu (assets/index.html) en plein écran. Aucun accès Internet, aucune bibliothèque externe. */
 public class MainActivity extends Activity {
-    private static final int FOND = Color.rgb(0x17, 0x20, 0x3A);
+    private static final int FOND = Color.rgb(0x16, 0x1C, 0x3B);
     private WebView web;
 
     @Override
@@ -70,15 +71,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
-    /** Fonctions accessibles depuis le jeu : sauvegarde et vibrations. */
+    /** Fonctions accessibles depuis le jeu : sauvegarde, vibrations et mode essai. */
     static final class Pont {
         private final SharedPreferences prefs;
         private final Vibrator vibreur;
+        private final boolean essai;
 
         Pont(Context c) {
             prefs = c.getSharedPreferences("sauvegarde", MODE_PRIVATE);
             vibreur = (Vibrator) c.getSystemService(VIBRATOR_SERVICE);
+            essai = (c.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         }
+        /** Vrai dans une version de test (debug) : le jeu montre alors les fausses publicités d'essai. */
+        @JavascriptInterface public boolean modeEssai() { return essai; }
         @JavascriptInterface public String lire() { return prefs.getString("json", ""); }
         @JavascriptInterface public void ecrire(String json) { prefs.edit().putString("json", json).apply(); }
         @JavascriptInterface public void vibrer(int ms) {

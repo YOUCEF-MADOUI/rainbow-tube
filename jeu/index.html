@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#17203A">
+<meta name="theme-color" content="#161C3B">
 <title>Arc-en-Fiole</title>
 <link rel="icon" href="icone.svg">
 <link rel="stylesheet" href="style.css">
@@ -16,6 +16,7 @@
   <symbol id="i-annuler" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11H9"/></symbol>
   <symbol id="i-recommencer" viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.2-5.1M19 3v5h-5"/></symbol>
   <symbol id="i-indice" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15a6 6 0 117 0c-.4.4-.5 1.2-.5 1.2H9s-.1-.8-.5-1.2z"/></symbol>
+  <symbol id="i-fiole" viewBox="0 0 24 24"><path d="M6 3h7M7.5 3v13.5a2 2 0 004 0V3M7.5 11h4M18 13v7M14.5 16.5h7"/></symbol>
   <symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
 </svg>
 
@@ -58,16 +59,20 @@
     <footer class="actions">
       <button class="btn" id="b-annuler"><svg><use href="#i-annuler"/></svg>Annuler</button>
       <button class="btn" id="b-recommencer"><svg><use href="#i-recommencer"/></svg>Rejouer</button>
+      <button class="btn" id="b-fiole" hidden aria-label="Une fiole en plus contre une vidéo"><svg><use href="#i-fiole"/></svg>+ Fiole</button>
       <button class="btn principal" id="b-indice"><svg><use href="#i-indice"/></svg>Indice</button>
     </footer>
+    <div id="pub-banniere" class="pub" hidden>Bannière publicitaire (essai)</div>
   </section>
 
   <div id="victoire" class="voile" hidden>
     <div class="panneau" role="dialog" aria-labelledby="v-titre">
       <h2 id="v-titre"></h2>
       <p id="v-niveau"></p>
+      <div class="etoiles" id="v-etoiles" role="img"></div>
       <p class="score" id="v-coups"></p>
       <p class="discret" id="v-record"></p>
+      <p class="discret" id="v-conseil"></p>
       <button class="btn principal" id="b-suivant">Niveau suivant</button>
       <div class="duo"><button class="btn" id="b-rejouer">Rejouer</button><button class="btn" data-menu>Menu</button></div>
     </div>
@@ -85,11 +90,21 @@
       <button class="lien" id="b-effacer">Effacer ma progression</button>
     </div>
   </div>
+
+  <div id="pub-plein" class="voile pub-plein" hidden>
+    <div class="panneau" role="dialog" aria-labelledby="pub-titre">
+      <h2 id="pub-titre"></h2>
+      <p class="discret">Emplacement d'essai : la vraie publicité AdMob s'affichera ici.</p>
+      <button class="btn principal" id="pub-fermer">Fermer</button>
+      <button class="lien" id="pub-passer" hidden>Passer la vidéo (essai : pas de récompense)</button>
+    </div>
+  </div>
 </div>
 <script src="moteur.js"></script>
 <script src="niveaux.js"></script>
 <script src="son.js"></script>
 <script src="plateau.js"></script>
+<script src="pub.js"></script>
 <script src="jeu.js"></script>
 </body>
 </html>

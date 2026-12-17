@@ -21,9 +21,11 @@ Le propriétaire parle français : répondre en français, avec des mots simples
 | Niveaux et couleurs (couches du fond vers le haut, 0 = première couleur de la palette) | `jeu/niveaux.js` |
 | Dessin et animation du versement (canvas) | `jeu/plateau.js` |
 | Musique et sons, créés par le code (WebAudio, aucun fichier audio) | `jeu/son.js` |
+| Emplacements des publicités (AdMob, désactivés pour l'instant) | `jeu/pub.js` |
 | Icône | `jeu/icone.svg`, `android/app/src/main/res/` |
 | Application Android (WebView qui affiche `jeu/`) | `android/` |
 | Vérification des 150 niveaux | `outils/test-niveaux.js` |
+| Calcul de l'objectif de coups (`par`) de chaque niveau, pour les étoiles (environ 8 minutes) | `outils/calcul-objectifs.js` |
 | Petit serveur local (port 8123) | `outils/serveur.js` |
 | APK de test, signé avec la clé de débogage | `ArcEnFiole-1.1.0-test.apk` |
 
@@ -48,8 +50,15 @@ sauvegarde, `vibrer(ms)`. Sans Android, le jeu utilise `localStorage`. La touche
 ## Vérifier après une modification
 
 - Niveaux : `node outils/test-niveaux.js` doit afficher 150 niveaux, 0 erreur, tous faisables.
+  Après avoir modifié ou ajouté des niveaux, relancer d'abord `node outils/calcul-objectifs.js`.
 - Jeu : lancer `node outils/serveur.js` puis ouvrir http://localhost:8123 au format téléphone
   (par exemple 375 x 812), ou double-cliquer sur `jeu/index.html`.
+- Publicités : ouvrir http://localhost:8123/?pub=test pour voir la bannière et la pub plein écran d'essai.
+  Une version de test Android (APK debug) est aussi en mode essai : fausses pubs et bouton « + Fiole » visibles.
+- Compiler sans ouvrir Android Studio : dans `android/`, avec `JAVA_HOME` = le dossier `jbr` d'Android Studio,
+  lancer `gradle assembleDebug` (Gradle 8.9 est dans `~/.gradle/wrapper/dists/gradle-8.9-bin`).
+- Installer sur le téléphone (débogage sans fil, téléphone sur le Wi-Fi principal en 192.168.1.x) :
+  `adb connect ADRESSE:PORT` puis `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Ce qui est fait
 
@@ -59,15 +68,30 @@ sauvegarde, `vibrer(ms)`. Sans Android, le jeu utilise `localStorage`. La touche
   (l'autorisation manquait), conseils aux niveaux 1 et 2, indices qui suivent une solution et préviennent si la partie
   est sans issue, double confirmation avant d'effacer la progression, « Nouveau record » seulement si c'est vraiment
   un record, nouvelle icône, textes en français.
-- Indices gratuits et illimités, pas de publicité (dans Unity, la publicité n'était qu'un emplacement vide).
+- Indices gratuits et illimités.
+- Décembre 2026, étoiles : chaque niveau a un objectif de coups (`par`, dans `jeu/niveaux.js`). 3 étoiles en
+  l'atteignant, 2 jusqu'à 25 % (+2 coups) au-dessus, 1 sinon ; 2 au plus si on a pris un indice ou une fiole en
+  plus. Étoiles affichées à la victoire, dans la liste des niveaux, au menu et dans les réglages.
+- Décembre 2026, bouton « + Fiole » : une fiole vide en plus, une fois par niveau, contre une vidéo récompensée
+  regardée jusqu'au bout. Caché tant que les pubs ne sont pas actives (sauf en mode essai).
+- Décembre 2026, graphisme : vraies fioles en verre (reflets, col évasé, liquide ombré, ligne entre deux couleurs),
+  étagère sous chaque rangée, bouchon de liège qui tombe sur une fiole terminée (elle ne peut plus être prise),
+  ambiance « apothicaire la nuit » (lumière en haut, bouton principal ambre). Les fioles ne sont plus coupées en
+  haut quand on les lève, et tiennent sur tous les écrans de 320 x 568 à 1920 x 1080 (vérifié pour les 150 niveaux).
+- Décembre 2026, sons : tintement de verre, glouglou qui monte dans les aigus quand la fiole se remplit, bouchon,
+  annuler, recommencer, début de niveau, page, partie bloquée, victoire scintillante, léger écho. Nombre de sons
+  simultanés limité.
+- Décembre 2026, emplacements de publicité (rien ne s'affiche encore) : bannière en bas de l'écran de jeu, pub plein
+  écran seulement entre deux niveaux (pas avant le niveau 10, au plus une fois tous les 3 niveaux et toutes les
+  3 minutes), pub récompensée prête mais pas utilisée. Réglages en haut de `jeu/pub.js`.
 - Testé dans un navigateur au format téléphone : menu, liste des niveaux, parties gagnées, annulation, indices,
   sauvegarde, touche retour.
 
 ## Ce qui reste à faire
 
-1. **Tester l'APK sur un vrai téléphone** (jamais fait) : son, vibrations, touche retour, affichage sous l'encoche.
-   L'ancienne version Unity doit être désinstallée avant, car sa signature est différente.
-2. **Écouter la musique et les sons** pour vérifier qu'ils sont agréables (jamais écoutés).
+1. ~~Tester sur un vrai téléphone~~ : fait le 18/12/2026 sur un Honor (Android 15), tout fonctionne. L'ancienne
+   version Unity a été désinstallée de ce téléphone.
+2. Tester les étoiles et le bouton « + Fiole » sur le téléphone (installés le 18/12/2026, pas encore essayés).
 3. **Vérifier la marque** « Arc-en-Fiole » sur les sites de l'INPI et de l'EUIPO. Sur Google Play, le nom est libre
    (vérifié le 17/12/2026).
 4. **Préparer la publication sur Google Play** :
@@ -77,6 +101,19 @@ sauvegarde, `vibrer(ms)`. Sans Android, le jeu utilise `localStorage`. La touche
      règles de confidentialité (le jeu ne collecte aucune donnée) ;
    - avec un compte développeur personnel récent, Google demande un test fermé (environ 12 testeurs pendant
      14 jours) avant la publication pour tout le monde : à vérifier dans la Play Console.
+
+## Brancher AdMob (pas encore fait)
+
+1. Créer un compte AdMob, l'application et les blocs d'annonces (bannière, interstitiel, éventuellement récompensé).
+2. Android : ajouter la bibliothèque `com.google.android.gms:play-services-ads` et l'autorisation `INTERNET`, mettre
+   l'identifiant de l'application AdMob dans `AndroidManifest.xml`, demander le consentement (bibliothèque UMP,
+   obligatoire en Europe).
+3. `MainActivity.java` : placer la bannière SOUS la WebView (un LinearLayout vertical), et ajouter au pont
+   `pubBanniere(boolean)`, `pubInterstitielle()` et `pubRecompense()`. Quand une pub plein écran se ferme ou ne se
+   charge pas, appeler `web.evaluateJavascript("pubFermee(true)", null)` (false pour une récompensée non regardée).
+4. Mettre `active: true` dans `jeu/pub.js`.
+5. Play Console : déclarer « Contient des annonces » et mettre à jour la section Sécurité des données.
+   Utiliser les identifiants de test d'AdMob pendant les essais (cliquer sur ses propres pubs est interdit).
 
 ## Règles importantes
 

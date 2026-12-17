@@ -14,6 +14,7 @@
 | Dessin et animations | `jeu/plateau.js` |
 | Écrans et progression | `jeu/jeu.js`, `jeu/index.html`, `jeu/style.css` |
 | Musique et sons | `jeu/son.js` |
+| Publicités (emplacements, désactivées) | `jeu/pub.js` ; essai : `index.html?pub=test` |
 
 Après une modification des niveaux, lancer `node outils/test-niveaux.js`.
 

@@ -11,6 +11,7 @@ for (const p of packs) for (const l of p.levels) {
   for (const c in count) if (count[c] % b.cap) err.push(`couleur ${c} : ${count[c]} couches pour des tubes de ${b.cap}`);
   if (Object.keys(count).some(c => M.colorOf(c) >= p.palette.length)) err.push('couleur hors palette');
   if (M.solved(b)) err.push('déjà résolu');
+  if (!(l.par > 0)) err.push('objectif de coups manquant (node outils/calcul-objectifs.js)');
   const t0 = process.hrtime.bigint(), r = M.solve(b, 120000), ms = Number(process.hrtime.bigint() - t0) / 1e6;
   if (r.status !== 'solved') err.push(r.status === 'limit' ? 'solution non trouvée (limite)' : 'IMPOSSIBLE');
   else {
