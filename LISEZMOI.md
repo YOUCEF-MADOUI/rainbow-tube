@@ -1,9 +1,9 @@
-# Rainbow Tubes, version sans Unity
+# Arc-en-Fiole (anciennement Rainbow Tubes)
 
 - `jeu/` : le jeu complet (HTML, CSS, JavaScript). Double-cliquer sur `index.html` pour jouer sur PC.
 - `android/` : l'application Android, qui lit directement le dossier `jeu/`.
 - `outils/` : vérification des niveaux (`node outils/test-niveaux.js`) et petit serveur local.
-- `RainbowTubes-1.1.0-test.apk` : version à installer sur un téléphone pour essayer.
+- `ArcEnFiole-1.1.0-test.apk` : version à installer sur un téléphone pour essayer.
 
 ## Modifier le jeu
 

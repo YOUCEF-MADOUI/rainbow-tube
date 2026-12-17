@@ -215,7 +215,7 @@
   };
   addEventListener('keydown', e => { if (e.key === 'Escape') window.retour(); });
 
-  $('arc').innerHTML = [...'RAINBOW'].map((l, i) => `<span style="color:${['#FF6570', '#FF9A5C', '#FFC23C', '#46D18A', '#22C7CA', '#3DA9FC', '#B583FF'][i]}">${l}</span>`).join('');
+  $('arc').innerHTML = [...'ARC-EN-'].map((l, i) => `<span style="color:${['#FF6570', '#FF9A5C', '#FFC23C', '#46D18A', '#22C7CA', '#3DA9FC', '#B583FF'][i]}">${l}</span>`).join('');
   Son.regler(data.musicEnabled, data.soundEnabled);
   montrer('menu');
 })();
