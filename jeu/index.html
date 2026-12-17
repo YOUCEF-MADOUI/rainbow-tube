@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17203A">
+<title>Rainbow Tubes</title>
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-suite" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
+  <symbol id="i-annuler" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11H9"/></symbol>
+  <symbol id="i-recommencer" viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.2-5.1M19 3v5h-5"/></symbol>
+  <symbol id="i-indice" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15a6 6 0 117 0c-.4.4-.5 1.2-.5 1.2H9s-.1-.8-.5-1.2z"/></symbol>
+  <symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+</svg>
+
+<div id="app">
+  <section id="menu" class="ecran">
+    <div class="marque">
+      <img src="icone.svg" alt="" width="132" height="132">
+      <h1><span id="arc">RAINBOW</span><br>TUBES</h1>
+      <p>Trie les couleurs, détends-toi</p>
+    </div>
+    <div class="pile">
+      <button class="btn principal" id="b-jouer">Jouer</button>
+      <button class="btn" id="b-niveaux">Niveaux</button>
+      <button class="btn" id="b-reglages">Réglages</button>
+    </div>
+    <p class="discret" id="progres"></p>
+  </section>
+
+  <section id="niveaux" class="ecran" hidden>
+    <header>
+      <button class="rond" data-menu aria-label="Retour au menu"><svg><use href="#i-retour"/></svg></button>
+      <h2>Choisis ton niveau</h2><span class="rond vide"></span>
+    </header>
+    <div id="grille"></div>
+    <footer class="pages">
+      <button class="rond" id="b-prec" aria-label="Page précédente"><svg><use href="#i-retour"/></svg></button>
+      <span id="page"></span>
+      <button class="rond" id="b-suiv" aria-label="Page suivante"><svg><use href="#i-suite"/></svg></button>
+    </footer>
+  </section>
+
+  <section id="partie" class="ecran" hidden>
+    <header>
+      <button class="rond" data-menu aria-label="Retour au menu"><svg><use href="#i-retour"/></svg></button>
+      <div><h2 id="t-niveau"></h2><p class="discret" id="t-coups"></p></div>
+      <button class="rond" id="b-reglages2" aria-label="Réglages"><svg><use href="#i-reglages"/></svg></button>
+    </header>
+    <div id="zone"><canvas id="plateau" aria-label="Plateau de jeu"></canvas></div>
+    <p id="message" role="status"></p>
+    <footer class="actions">
+      <button class="btn" id="b-annuler"><svg><use href="#i-annuler"/></svg>Annuler</button>
+      <button class="btn" id="b-recommencer"><svg><use href="#i-recommencer"/></svg>Rejouer</button>
+      <button class="btn principal" id="b-indice"><svg><use href="#i-indice"/></svg>Indice</button>
+    </footer>
+  </section>
+
+  <div id="victoire" class="voile" hidden>
+    <div class="panneau" role="dialog" aria-labelledby="v-titre">
+      <h2 id="v-titre"></h2>
+      <p id="v-niveau"></p>
+      <p class="score" id="v-coups"></p>
+      <p class="discret" id="v-record"></p>
+      <button class="btn principal" id="b-suivant">Niveau suivant</button>
+      <div class="duo"><button class="btn" id="b-rejouer">Rejouer</button><button class="btn" data-menu>Menu</button></div>
+    </div>
+    <canvas id="confettis"></canvas>
+  </div>
+
+  <div id="reglages" class="voile" hidden>
+    <div class="panneau" role="dialog" aria-labelledby="r-titre">
+      <h2 id="r-titre">Réglages</h2>
+      <button class="bascule" role="switch" data-reglage="musicEnabled">Musique<i></i></button>
+      <button class="bascule" role="switch" data-reglage="soundEnabled">Sons<i></i></button>
+      <button class="bascule" role="switch" data-reglage="vibrationEnabled">Vibrations<i></i></button>
+      <dl id="stats"></dl>
+      <button class="btn principal" id="b-fermer">Fermer</button>
+      <button class="lien" id="b-effacer">Effacer ma progression</button>
+    </div>
+  </div>
+</div>
+<script src="moteur.js"></script>
+<script src="niveaux.js"></script>
+<script src="son.js"></script>
+<script src="plateau.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>

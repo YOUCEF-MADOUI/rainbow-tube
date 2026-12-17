@@ -1,0 +1,10 @@
+# Fichiers générés et secrets
+build/
+.gradle/
+.idea/
+*.iml
+local.properties
+signature.properties
+*.jks
+*.keystore
+*.aab
