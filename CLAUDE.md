@@ -22,6 +22,9 @@ Le propriétaire parle français : répondre en français, avec des mots simples
 | Dessin et animation du versement (canvas) | `jeu/plateau.js` |
 | Musique et sons, créés par le code (WebAudio, aucun fichier audio) | `jeu/son.js` |
 | Emplacements des publicités (AdMob, désactivés pour l'instant) | `jeu/pub.js` |
+| Défi du jour (niveau tiré de la date, le même pour tous) | `jeu/defi.js` |
+| Police Nunito intégrée (licence libre SIL OFL) | `jeu/polices/` |
+| Icône 512 x 512 pour la fiche Google Play | `play/icone-512.png` |
 | Icône | `jeu/icone.svg`, `android/app/src/main/res/` |
 | Application Android (WebView qui affiche `jeu/`) | `android/` |
 | Vérification des 150 niveaux | `outils/test-niveaux.js` |
@@ -42,7 +45,7 @@ sauvegarde, `vibrer(ms)`. Sans Android, le jeu utilise `localStorage`. La touche
 - Clé de sauvegarde : `rainbow-tubes` dans `jeu/jeu.js`. Ne pas la changer non plus, pour la même raison.
 - Version : `versionCode 2`, `versionName '1.1.0'` dans `android/app/build.gradle`, et `VERSION` dans `jeu/jeu.js`.
   À augmenter ensemble à chaque nouvelle version publiée.
-- Android : compileSdk 35, targetSdk 36, minSdk 26, Java 17, plugin Android 8.7.3, Gradle 8.9.
+- Android : compileSdk 36, targetSdk 36, minSdk 26, Java 17, plugin Android 8.9.3, Gradle 8.11.1.
   Seule autorisation : `VIBRATE`. Pas d'accès à Internet.
 - Le dossier `android/` n'a pas de script `gradlew` : compiler avec Android Studio (ouvrir `android/`,
   puis Build > Build APK), ou avec un Gradle 8.9 installé.
@@ -55,8 +58,9 @@ sauvegarde, `vibrer(ms)`. Sans Android, le jeu utilise `localStorage`. La touche
   (par exemple 375 x 812), ou double-cliquer sur `jeu/index.html`.
 - Publicités : ouvrir http://localhost:8123/?pub=test pour voir la bannière et la pub plein écran d'essai.
   Une version de test Android (APK debug) est aussi en mode essai : fausses pubs et bouton « + Fiole » visibles.
-- Compiler sans ouvrir Android Studio : dans `android/`, avec `JAVA_HOME` = le dossier `jbr` d'Android Studio,
-  lancer `gradle assembleDebug` (Gradle 8.9 est dans `~/.gradle/wrapper/dists/gradle-8.9-bin`).
+- Compiler sans ouvrir Android Studio : dans `android/`, avec `JAVA_HOME` = un Java 21 (sur MSI :
+  `C:/Users/MSI/.jdks/jbr-21.0.13.1` ; le `jbr` d'Android Studio est en Java 25, trop récent pour Gradle),
+  lancer `gradle assembleDebug` (Gradle 8.11.1 est dans `~/.gradle/wrapper/dists/gradle-8.11.1-all`).
 - Installer sur le téléphone (débogage sans fil, téléphone sur le Wi-Fi principal en 192.168.1.x) :
   `adb connect ADRESSE:PORT` puis `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -84,6 +88,10 @@ sauvegarde, `vibrer(ms)`. Sans Android, le jeu utilise `localStorage`. La touche
 - Décembre 2026, emplacements de publicité (rien ne s'affiche encore) : bannière en bas de l'écran de jeu, pub plein
   écran seulement entre deux niveaux (pas avant le niveau 10, au plus une fois tous les 3 niveaux et toutes les
   3 minutes), pub récompensée prête mais pas utilisée. Réglages en haut de `jeu/pub.js`.
+- Décembre 2026, suite : indice calculé par petites tranches (le jeu ne se fige plus sur les gros niveaux, message
+  « Je cherche… »), option « Symboles sur les couleurs » dans les réglages (mode daltonien, 12 formes), la fiole qui
+  verse passe sous l'en-tête au lieu d'être coupée, police Nunito intégrée, nouvelle icône (trois fioles sur une
+  étagère), défi du jour (7 à 9 couleurs, objectif calculé, série de jours réussis d'affilée), passage à Android 36.
 - Testé dans un navigateur au format téléphone : menu, liste des niveaux, parties gagnées, annulation, indices,
   sauvegarde, touche retour.
 

@@ -1,4 +1,4 @@
-plugins { id 'com.android.application' version '8.7.3' }
+plugins { id 'com.android.application' version '8.9.3' }
 
 // Signature de publication : créer android/signature.properties (voir LISEZMOI.md). Ne jamais le partager.
 def signature = new Properties()
@@ -7,7 +7,7 @@ if (fichierSignature.exists()) fichierSignature.withInputStream { signature.load
 
 android {
     namespace 'com.lvrgames.rainbowtubes'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'com.lvrgames.rainbowtubes'
         minSdk 26

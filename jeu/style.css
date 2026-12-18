@@ -1,3 +1,5 @@
+/* Police Nunito (licence SIL OFL, voir polices/OFL.txt), intégrée pour être la même sur tous les téléphones. */
+@font-face{font-family:"Nunito";src:url(polices/nunito.woff2) format("woff2");font-weight:600 900;font-display:block}
 /* Ambiance : une étagère d'apothicaire la nuit. Le verre et la lumière d'une bougie (ambre) ; le cyan marque ce qui est choisi. */
 :root{
   --encre:#161C3B;--nuit:#0F1430;--lampe:#2C3473;
@@ -7,7 +9,7 @@
   --u:min(1vw,.5625vh)
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;color:var(--blanc);font-family:"Nunito","Baloo 2",ui-rounded,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;color:var(--blanc);font-weight:600;font-family:"Nunito","Baloo 2",ui-rounded,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
 /* Une seule source de lumière, en haut, comme une lampe au-dessus de l'étagère. */
 body{background:var(--encre) radial-gradient(130% 60% at 50% -8%,var(--lampe) 0%,var(--encre) 58%,var(--nuit) 100%) fixed}
 [hidden]{display:none!important}
@@ -37,6 +39,10 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 #arc span{display:inline-block}
 .pile{display:flex;flex-direction:column;gap:calc(var(--u)*3.5);width:calc(var(--u)*66)}
 .pile .principal{padding:calc(var(--u)*5);font-size:calc(var(--u)*6.2);border-radius:calc(var(--u)*6)}
+#b-defi{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.6)}
+#b-defi small{font-size:calc(var(--u)*3.4);font-weight:700;color:var(--doux)}
+#b-defi small:empty{display:none}
+#b-defi.fait small{color:var(--ambre)}
 
 /* Choix du niveau : les niveaux finis portent le nombre de coups du record. */
 #grille{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(6,1fr);gap:calc(var(--u)*2.6);padding:calc(var(--u)*5) 0}
@@ -54,7 +60,9 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 
 /* Partie */
 #zone{flex:1;min-height:0;position:relative}
-#plateau{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#plateau{position:absolute;top:calc(var(--u)*-16);left:0;width:100%;height:calc(100% + var(--u)*16);cursor:pointer}
+#partie header{position:relative;z-index:1;pointer-events:none}
+#partie header button{pointer-events:auto}
 #message{min-height:calc(var(--u)*11);display:grid;place-items:center;text-align:center;font-size:calc(var(--u)*3.9);font-weight:700;color:var(--cyan);text-wrap:balance}
 #message.alerte{color:var(--rose)}
 .actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:calc(var(--u)*3)}

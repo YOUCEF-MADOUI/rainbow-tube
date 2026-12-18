@@ -8,8 +8,8 @@
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
   // ------------------------------------------------------------ sauvegarde
-  const vierge = () => ({ version: 2, lastPlayedLevel: 0, unlockedLevels: 1, best: {}, etoiles: {}, totalMoves: 0, totalUndos: 0, totalHints: 0,
-    musicEnabled: true, soundEnabled: true, vibrationEnabled: true });
+  const vierge = () => ({ version: 2, lastPlayedLevel: 0, unlockedLevels: 1, best: {}, etoiles: {}, defi: null, serie: 0, serieMax: 0, totalMoves: 0, totalUndos: 0, totalHints: 0,
+    musicEnabled: true, soundEnabled: true, vibrationEnabled: true, symboles: false });
   let data = vierge();
   try {
     const lu = JSON.parse((natif ? natif.lire() : localStorage.getItem(CLE)) || 'null');
@@ -26,9 +26,12 @@
     if (natif) natif.vibrer(ms); else if (navigator.vibrate) navigator.vibrate(ms);
   }
   const nbFinis = () => Object.keys(data.best).length;
-  const nbEtoiles = () => Object.values(data.etoiles).reduce((a, b) => a + b, 0);
+  // Un niveau fini avant l'arrivée des étoiles en compte une (comme dans la liste des niveaux).
+  const nbEtoiles = () => Object.keys(data.best).reduce((a, i) => a + (data.etoiles[i] || 1), 0);
   /** 3 étoiles en atteignant l'objectif, 2 un peu au-dessus, 1 sinon. Avec une aide (indice ou fiole en plus) : 2 au plus. */
   const etoilesPour = (n, par, aide) => Math.min(aide ? 2 : 3, n <= par ? 3 : n <= Math.ceil(par * 1.25) + 2 ? 2 : 1);
+  /** Jours de suite où le défi a été réussi ; la série tient encore si le dernier défi réussi date d'hier. */
+  const serieActuelle = () => data.defi && (data.defi.jour === Defi.jour() || data.defi.jour === Defi.jour(-1)) ? data.serie : 0;
   const dessinEtoiles = n => [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
 
   // ------------------------------------------------------------ navigation
@@ -40,6 +43,10 @@
     if (id === 'menu') {
       $('b-jouer').textContent = nbFinis() ? 'Continuer' : 'Jouer';
       $('progres').textContent = `Niveau ${data.lastPlayedLevel + 1} sur ${niveaux.length}, ${pluriel(nbEtoiles(), 'étoile')} sur ${niveaux.length * 3}`;
+      const fait = data.defi && data.defi.jour === Defi.jour(), serie = serieActuelle();
+      $('b-defi').classList.toggle('fait', !!fait);
+      $('defi-etat').textContent = fait ? `Réussi, ${'★'.repeat(data.defi.etoiles)}${serie > 1 ? `, ${serie} jours de suite` : ''}`
+        : serie ? `${pluriel(serie, 'jour')} de suite, continue !` : 'Un nouveau niveau chaque jour';
     }
     if (id === 'niveaux') { page = Math.floor(data.lastPlayedLevel / PAR_PAGE); grille(); }
   }
@@ -64,26 +71,30 @@
   }
 
   // ------------------------------------------------------------ partie
-  let index = 0, board, coups, historique, choisi, fini, solution, partie = 0, bonus = false, aide = false;
+  let index = 0, courant = null, defi = null, board, coups, historique, choisi, fini, solution, partie = 0, bonus = false, aide = false;
   const vue = new Plateau($('plateau'), toucher);
+  vue.symboles = data.symboles;
 
   function message(txt, alerte) { $('message').textContent = txt || ''; $('message').classList.toggle('alerte', !!alerte); }
   function rafraichir() {
-    $('t-coups').textContent = `${pluriel(coups, 'coup')}, objectif ${niveaux[index].par}`;
+    $('t-coups').textContent = `${pluriel(coups, 'coup')}, objectif ${courant.par}`;
     $('b-annuler').disabled = !historique.length || fini;
-    $('b-indice').disabled = fini;
+    $('b-indice').disabled = fini || calcul;
     $('b-fiole').disabled = fini || bonus;
   }
-  function lancer(i) {
+  /** Lance le niveau i, ou le défi du jour si on donne aussi le défi (i est alors ignoré). */
+  function lancer(i, d = null) {
     partie++;
-    index = i; board = Moteur.fromLevel(niveaux[i]);
+    defi = d; courant = d || niveaux[i];
+    if (!d) index = i;
+    board = Moteur.fromLevel(courant);
     coups = 0; historique = []; choisi = -1; fini = false; solution = null; bonus = false; aide = false;
     $('b-fiole').hidden = !Pub.recompenseDisponible();
-    data.lastPlayedLevel = i; sauver();
+    if (!d) { data.lastPlayedLevel = i; sauver(); }
     montrer('partie');
-    $('t-niveau').textContent = `Niveau ${i + 1}`;
-    vue.charger(board, niveaux[i].palette);
-    message(i === 0 ? 'Touche un tube, puis celui où verser.' : i === 1 ? 'On ne verse que sur la même couleur, ou dans un tube vide.' : '');
+    $('t-niveau').textContent = d ? `Défi du ${Defi.enClair(d.jour)}` : `Niveau ${i + 1}`;
+    vue.charger(board, courant.palette);
+    message(d ? '' : i === 0 ? 'Touche un tube, puis celui où verser.' : i === 1 ? 'On ne verse que sur la même couleur, ou dans un tube vide.' : '');
     rafraichir();
     Son.jouer('debut');
   }
@@ -125,27 +136,37 @@
     else if (Moteur.stuck(board)) { message('Plus aucun coup utile. Annule ou recommence.', true); Son.jouer('bloque'); vibrer(60); }
   }
   async function gagner(id) {
-    const ancien = data.best[index], record = !ancien || coups < ancien, par = niveaux[index].par;
-    if (record) data.best[index] = coups;
-    const etoiles = etoilesPour(coups, par, aide);
-    data.etoiles[index] = Math.max(data.etoiles[index] || 0, etoiles);
-    Pub.niveauGagne();
-    const dernier = index + 1 >= niveaux.length;
-    if (!dernier) { data.unlockedLevels = Math.max(data.unlockedLevels, index + 2); data.lastPlayedLevel = index + 1; }
+    const par = courant.par, etoiles = etoilesPour(coups, par, aide);
+    let ancien, record, dernier = true;
+    if (defi) {
+      // Défi du jour : un seul résultat par jour (le meilleur), et une série de jours réussis d'affilée.
+      const avant = data.defi && data.defi.jour === defi.jour ? data.defi : null;
+      ancien = avant && avant.coups; record = !avant || coups < avant.coups;
+      if (!avant) { data.serie = serieActuelle() + 1; data.serieMax = Math.max(data.serieMax, data.serie); }
+      data.defi = { jour: defi.jour, coups: record ? coups : avant.coups, etoiles: Math.max(etoiles, avant ? avant.etoiles : 0) };
+    } else {
+      ancien = data.best[index]; record = !ancien || coups < ancien;
+      if (record) data.best[index] = coups;
+      data.etoiles[index] = Math.max(data.etoiles[index] || 0, etoiles);
+      Pub.niveauGagne();
+      dernier = index + 1 >= niveaux.length;
+      if (!dernier) { data.unlockedLevels = Math.max(data.unlockedLevels, index + 2); data.lastPlayedLevel = index + 1; }
+    }
     sauver();
     Son.jouer('victoire'); vibrer(45);
     await new Promise(f => setTimeout(f, 380));       // laisse tomber le dernier bouchon
     if (id !== partie) return;
     await Promise.all(vue.tubes.map((_, i) => vue.rebond(i, i * 45)));
     if (id !== partie) return;
-    $('v-titre').textContent = dernier && nbFinis() === niveaux.length ? 'Jeu terminé !' : ancien && record ? 'Nouveau record !' : 'Bravo !';
-    $('v-niveau').textContent = `Niveau ${index + 1} terminé`;
+    $('v-titre').textContent = defi ? (ancien && record ? 'Nouveau record !' : 'Défi réussi !')
+      : dernier && nbFinis() === niveaux.length ? 'Jeu terminé !' : ancien && record ? 'Nouveau record !' : 'Bravo !';
+    $('v-niveau').textContent = defi ? `Défi du ${Defi.enClair(defi.jour)}${data.serie > 1 ? `, ${data.serie} jours de suite` : ''}` : `Niveau ${index + 1} terminé`;
     $('v-coups').textContent = pluriel(coups, 'coup');
-    $('v-record').textContent = ancien ? `Record : ${pluriel(data.best[index], 'coup')}` : '';
+    $('v-record').textContent = ancien ? `Record : ${pluriel(defi ? data.defi.coups : data.best[index], 'coup')}` : defi ? 'Reviens demain pour un nouveau défi.' : '';
     $('v-conseil').textContent = etoiles === 3 ? '' : aide && coups <= par ? 'Sans indice ni fiole en plus, ce serait 3 étoiles.'
       : `3 étoiles en ${pluriel(par, 'coup')} ou moins.`;
     const v = $('v-etoiles'); v.innerHTML = dessinEtoiles(0); v.setAttribute('aria-label', pluriel(etoiles, 'étoile'));
-    $('b-suivant').hidden = dernier;
+    $('b-suivant').hidden = dernier;      // toujours caché pour un défi
     $('victoire').hidden = false;
     confettis();
     // Les étoiles s'allument une à une.
@@ -163,11 +184,19 @@
     vue.synchro(board); message(''); rafraichir(); sauver();
     Son.jouer('annuler'); vibrer(12);
   }
+  let calcul = false;
   async function indice() {
-    if (fini || vue.tubes.some(t => t.pris)) return;
+    if (fini || calcul || vue.tubes.some(t => t.pris)) return;
     deselect();
     if (!solution || !solution.length) {
-      const r = Moteur.solve(board, 120000);
+      // Le calcul se fait par petites tranches : l'écran ne se fige jamais, même sur un téléphone lent.
+      const id0 = partie, nb0 = coups, b0 = board;
+      calcul = true; $('b-indice').disabled = true;
+      const patience = setTimeout(() => message('Je cherche…'), 250);
+      const r = await Moteur.solveAsync(board, 120000);
+      clearTimeout(patience); calcul = false; rafraichir();
+      if (id0 !== partie || nb0 !== coups || b0 !== board) return;     // le joueur a joué entre-temps
+      message('');
       if (r.status === 'unsolvable') { message('Cette position est sans issue. Annule quelques coups.', true); Son.jouer('refus'); return; }
       solution = r.status === 'solved' ? r.moves : Moteur.usefulMoves(board).slice(0, 1);
     }
@@ -200,7 +229,7 @@
   // ------------------------------------------------------------ confettis
   function confettis() {
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    const c = $('confettis'), g = c.getContext('2d'), W = c.width = c.clientWidth, H = c.height = c.clientHeight, pal = niveaux[index].palette;
+    const c = $('confettis'), g = c.getContext('2d'), W = c.width = c.clientWidth, H = c.height = c.clientHeight, pal = courant.palette;
     const p = Array.from({ length: 90 }, (_, i) => ({ x: W / 2, y: H * .35, vx: (Math.random() - .5) * W * 1.5, vy: -Math.random() * H * .9, r: Math.random() * 6, c: pal[i % 8], t: 5 + Math.random() * 6 }));
     let t0 = 0, avant = 0;
     requestAnimationFrame(function pas(t) {
@@ -221,7 +250,7 @@
   function reglages() {
     confirmer = false; $('b-effacer').textContent = 'Effacer ma progression';
     document.querySelectorAll('[data-reglage]').forEach(b => b.setAttribute('aria-checked', data[b.dataset.reglage]));
-    $('stats').innerHTML = [['Niveaux terminés', nbFinis()], ['Étoiles', `${nbEtoiles()} sur ${niveaux.length * 3}`], ['Coups joués', data.totalMoves], ['Annulations', data.totalUndos], ['Indices', data.totalHints], ['Version', VERSION]]
+    $('stats').innerHTML = [['Niveaux terminés', nbFinis()], ['Étoiles', `${nbEtoiles()} sur ${niveaux.length * 3}`], ['Meilleure série de défis', pluriel(data.serieMax, 'jour')], ['Coups joués', data.totalMoves], ['Annulations', data.totalUndos], ['Indices', data.totalHints], ['Version', VERSION]]
       .map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     $('reglages').hidden = false;
   }
@@ -229,11 +258,12 @@
     const k = b.dataset.reglage; data[k] = !data[k]; b.setAttribute('aria-checked', data[k]); sauver();
     Son.regler(data.musicEnabled, data.soundEnabled); Son.jouer('clic');
     if (k === 'vibrationEnabled') vibrer(25);
+    if (k === 'symboles') { vue.symboles = data.symboles; vue.dessiner(); }
   });
   $('b-effacer').onclick = () => {
     if (!confirmer) { confirmer = true; $('b-effacer').textContent = 'Toucher encore pour tout effacer'; return; }
-    const { musicEnabled, soundEnabled, vibrationEnabled } = data;
-    data = { ...vierge(), musicEnabled, soundEnabled, vibrationEnabled };
+    const { musicEnabled, soundEnabled, vibrationEnabled, symboles } = data;
+    data = { ...vierge(), musicEnabled, soundEnabled, vibrationEnabled, symboles };
     partie++; sauver(); $('reglages').hidden = true; montrer('menu');
   };
 
@@ -246,8 +276,19 @@
   clic('b-fermer', () => { $('reglages').hidden = true; });
   $('b-prec').onclick = () => { Son.jouer('page'); page--; grille(); };
   $('b-suiv').onclick = () => { Son.jouer('page'); page++; grille(); };
-  $('b-recommencer').onclick = () => { Son.jouer('recommencer'); lancer(index); };
-  clic('b-rejouer', () => lancer(index));
+  $('b-recommencer').onclick = () => { Son.jouer('recommencer'); lancer(index, defi); };
+  clic('b-rejouer', () => lancer(index, defi));
+  // Défi du jour : préparé à l'ouverture du jeu (quelques millisecondes), puis à chaque changement de jour.
+  let defiPret = null;
+  const preparerDefi = () => {
+    const j = Defi.jour();
+    if (!defiPret || defiPret.jour !== j) defiPret = Defi.du(j).then(n => n && { ...n, jour: j });
+    return defiPret;
+  };
+  clic('b-defi', async () => {
+    const d = await preparerDefi();
+    if (d && ecran === 'menu') lancer(0, d); else if (!d) $('defi-etat').textContent = 'Défi indisponible aujourd\'hui';
+  });
   // Seul moment où une publicité plein écran peut passer : entre deux niveaux, jamais pendant une partie.
   let attente = false;
   clic('b-suivant', async () => {
@@ -271,4 +312,5 @@
   $('arc').innerHTML = [...'ARC-EN-'].map((l, i) => `<span style="color:${['#FF6570', '#FF9A5C', '#FFC23C', '#46D18A', '#22C7CA', '#3DA9FC', '#B583FF'][i]}">${l}</span>`).join('');
   Son.regler(data.musicEnabled, data.soundEnabled);
   montrer('menu');
+  preparerDefi();
 })();

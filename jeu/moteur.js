@@ -63,13 +63,16 @@
   }
   const stuck = b => !solved(b) && usefulMoves(b).length === 0;
 
-  /** Recherche en profondeur bornée. Renvoie { status: 'solved'|'unsolvable'|'limit', moves }. */
-  function solve(start, limit) {
+  /** Recherche en profondeur bornée, découpée en étapes : un générateur qui rend la main régulièrement.
+      Se termine par { status: 'solved'|'unsolvable'|'limit', moves }.
+      bruit > 0 mélange un peu l'ordre des coups (pour trouver d'autres solutions, parfois plus courtes). */
+  function* recherche(start, limit, bruit = 0, hasard = Math.random) {
     const b = clone(start);
+    const coups = () => bruit ? usefulMoves(b).map(m => ({ ...m, score: m.score + hasard() * bruit })).sort((x, y) => y.score - x.score) : usefulMoves(b);
     if (solved(b)) return { status: 'solved', moves: [] };
     const key = () => b.tubes.slice().sort().join('|');
     const seen = new Set([key()]);
-    const stack = [{ moves: usefulMoves(b), i: 0 }];
+    const stack = [{ moves: coups(), i: 0 }];
     const path = [];
     let explored = 0;
     while (stack.length) {
@@ -83,15 +86,35 @@
       apply(b, m.from, m.to, m.n);
       if (solved(b)) return { status: 'solved', moves: path.concat(m), explored };
       if (++explored >= limit) return { status: 'limit', moves: [], explored };
+      if (explored % 500 === 0) yield explored;
       const k = key();
       if (seen.has(k)) { revert(b, m); continue; }
       seen.add(k);
       path.push(m);
-      stack.push({ moves: usefulMoves(b), i: 0 });
+      stack.push({ moves: coups(), i: 0 });
     }
     return { status: 'unsolvable', moves: [], explored };
   }
+  /** Version d'un seul tenant (outils, tests). */
+  function solve(start, limit) {
+    const g = recherche(start, limit);
+    for (;;) { const r = g.next(); if (r.done) return r.value; }
+  }
+  /** Version qui ne fige pas l'écran : calcule par tranches de quelques millisecondes. */
+  function solveAsync(start, limit, tranche = 10, bruit = 0, hasard) {
+    const g = recherche(start, limit, bruit, hasard);
+    return new Promise(fin => {
+      (function pas() {
+        const t0 = Date.now();
+        for (;;) {
+          const r = g.next();
+          if (r.done) return fin(r.value);
+          if (Date.now() - t0 > tranche) return setTimeout(pas, 0);
+        }
+      })();
+    });
+  }
 
-  const api = { fromLevel, clone, run, uniform, complete, pourAmount, apply, revert, solved, usefulMoves, stuck, solve, colorOf };
+  const api = { fromLevel, clone, run, uniform, complete, pourAmount, apply, revert, solved, usefulMoves, stuck, solve, solveAsync, colorOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Moteur = api;
 })(this);

@@ -26,11 +26,14 @@ class Plateau {
   stop() { this.anims.clear(); cancelAnimationFrame(this.raf); this.raf = 0; }
 
   disposer() {
-    const W = this.cv.clientWidth, H = this.cv.clientHeight, n = this.tubes.length;
-    if (!W || !H || !n) return;
+    // Le canvas déborde vers le haut (sous l'en-tête) : la fiole qui verse peut y passer sans être coupée.
+    // Les fioles, elles, sont placées sous ce débord.
+    const W = this.cv.clientWidth, H0 = this.cv.clientHeight, n = this.tubes.length, D = Math.max(0, -(this.cv.offsetTop || 0));
+    const H = H0 - D;
+    if (!W || H <= 0 || !n) return;
     const d = Math.min(devicePixelRatio || 1, 3);
-    this.cv.width = W * d; this.cv.height = H * d; this.g.setTransform(d, 0, 0, d, 0, 0);
-    this.W = W; this.H = H; this.d = d;
+    this.cv.width = W * d; this.cv.height = H0 * d; this.g.setTransform(d, 0, 0, d, 0, 0);
+    this.W = W; this.H = H0; this.d = d;
     // Marges en largeurs de tube : au-dessus la fiole levée, le bouchon et le rebond ; au-dessous l'étagère.
     const ratio = Math.min(3.6, 1.15 + this.cap * .37), HAUT = .42, ENTRE = .6, BAS = .2;
     // On garde le nombre de rangées qui donne les plus grands tubes.
@@ -45,7 +48,7 @@ class Plateau {
     const libre = (H - 8 - r * h - (HAUT + BAS) * w) / w;      // place restante, en largeurs de tube
     const ey = h + w * (r > 1 ? Math.min(1, libre / (r - 1)) : 0);
     Object.assign(this, { w, h, rangees: r, parRangee: p });
-    const y0 = (H - (r - 1) * ey - h - (HAUT + BAS) * w) / 2 + HAUT * w;
+    const y0 = D + (H - (r - 1) * ey - h - (HAUT + BAS) * w) / 2 + HAUT * w;
     this.tubes.forEach((t, i) => {
       const l = Math.floor(i / p), m = Math.min(p, n - l * p);
       t.x = W / 2 + (i - l * p - (m - 1) / 2) * ex;
@@ -202,6 +205,8 @@ class Plateau {
       if (i < couches.length - 1 && couches[i + 1][0] === couches[i][0]) continue;
       this.liquide(couches[i][1] * u, tan, this.couleur(couches[i][0]), i === couches.length - 1);
     }
+    // Mode daltonien : un symbole par couleur, au milieu de chaque couche (pas pendant le versement).
+    if (this.symboles && !v) for (let i = 0; i < t.c.length; i++) this.symbole(Moteur.colorOf(t.c[i]), -(i + .5) * u, Math.min(u * .62, w * .5));
     g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(-w * .32, -h + w * .1, w * .1, h - w * .55);   // reflets
     g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(w * .24, -h + w * .2, w * .05, h - w * .8);
     g.restore();
@@ -214,6 +219,31 @@ class Plateau {
     g.beginPath(); g.moveTo(-w * .58, -h); g.lineTo(w * .58, -h);
     g.lineWidth = ep * 1.5; g.stroke();
     if (t.bouchon > 0) this.bouchon(w, h, t.bouchon);
+    g.restore();
+  }
+  /** Dessine le symbole n° k (0 à 11), centré en (0, y), de taille d. Formes simples, faciles à distinguer. */
+  symbole(k, y, d) {
+    const g = this.g, r = d / 2;
+    g.save(); g.translate(0, y);
+    g.beginPath();
+    const poly = pts => pts.forEach(([a, b], j) => j ? g.lineTo(a * r, b * r) : g.moveTo(a * r, b * r));
+    switch (k % 12) {
+      case 0: g.arc(0, 0, r * .8, 0, 7); break;                                       // rond
+      case 1: g.rect(-r * .7, -r * .7, r * 1.4, r * 1.4); break;                     // carré
+      case 2: poly([[0, -.9], [.85, .7], [-.85, .7]]); break;                         // triangle
+      case 3: poly([[0, -1], [.8, 0], [0, 1], [-.8, 0]]); break;                      // losange
+      case 4: poly([[-.3, -.9], [.3, -.9], [.3, -.3], [.9, -.3], [.9, .3], [.3, .3], [.3, .9], [-.3, .9], [-.3, .3], [-.9, .3], [-.9, -.3], [-.3, -.3]]); break; // croix +
+      case 5: poly([[0, -1], [.24, -.33], [.95, -.31], [.38, .12], [.59, .81], [0, .4], [-.59, .81], [-.38, .12], [-.95, -.31], [-.24, -.33]]); break; // étoile
+      case 6: g.arc(0, 0, r * .85, 0, 7); g.arc(0, 0, r * .42, 0, 7, true); break;  // anneau
+      case 7: poly([[0, .9], [.85, -.7], [-.85, -.7]]); break;                        // triangle inversé
+      case 8: poly([[.9, 0], [.45, .78], [-.45, .78], [-.9, 0], [-.45, -.78], [.45, -.78]]); break; // hexagone
+      case 9: g.rect(-r * .9, -r * .55, r * 1.8, r * .4); g.rect(-r * .9, r * .15, r * 1.8, r * .4); break; // deux barres
+      case 10: poly([[0, -1], [.3, -.3], [1, 0], [.3, .3], [0, 1], [-.3, .3], [-1, 0], [-.3, -.3]]); break; // étoile à 4 branches
+      default: g.arc(-r * .45, 0, r * .38, 0, 7); g.moveTo(r * .83, 0); g.arc(r * .45, 0, r * .38, 0, 7); // deux points
+    }
+    g.closePath();
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(1, d * .12); g.strokeStyle = 'rgba(10,12,35,.55)';
+    g.stroke(); g.fill('evenodd');
     g.restore();
   }
   /** Bouchon de liège ; k = 0 (au-dessus, invisible) à 1 (enfoncé). */

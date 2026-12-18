@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fond">#161C3B</color>
-    <color name="fond_icone">#222D4F</color>
+    <color name="fond_icone">#232A5C</color>
     <style name="Jeu" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fond</item>
         <item name="android:statusBarColor">@color/fond</item>
